@@ -1,0 +1,21 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "dho804-ecu-mcp"
+version = "0.1.0"
+description = "DHO804オシロスコープ ECU信号タイミング測定 MCP サーバー (UNOR4_Chtbi-T_EFI向け)"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp[cli]>=1.0.0",
+    "pyvisa>=1.13.0",
+    "pyvisa-py>=0.7.0",   # LANのみ使う場合はこちら
+    # "pyusb>=1.2.1",     # USB接続も使う場合はアンコメント
+]
+
+[project.scripts]
+dho804-ecu-mcp = "dho804_ecu_mcp.server:mcp.run"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dho804_ecu_mcp"]
