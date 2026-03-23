@@ -19,3 +19,6 @@ dho804-ecu-mcp = "dho804_ecu_mcp.server:mcp.run"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/dho804_ecu_mcp"]
+
+[tool.uv]
+package = true

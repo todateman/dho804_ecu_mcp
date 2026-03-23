@@ -8,8 +8,8 @@ DHO804 を VISA (LAN/USB) 経由で制御し、ECUソースコードの理論値
   {
     "mcpServers": {
       "dho804_ecu": {
-        "command": "python",
-        "args": ["-m", "dho804_ecu_mcp.server"],
+                "command": "uv",
+                "args": ["run", "-m", "dho804_ecu_mcp.server"],
         "env": { "DHO804_ADDRESS": "TCPIP::192.168.1.100::INSTR" }
       }
     }
@@ -29,7 +29,7 @@ from pydantic import BaseModel, Field, ConfigDict
 
 from .oscilloscope import DHO804
 from .evaluator import evaluate
-from .ecu_config import CHANNEL_MAP, MEASUREMENT_DEFS, DEFAULT_MAP, Thresholds
+from .ecu_config import CHANNEL_MAP, DEFAULT_MAP, Thresholds
 
 # ── サーバー初期化 ────────────────────────────────────────
 
@@ -37,7 +37,7 @@ _osc = DHO804()  # シングルトン接続オブジェクト
 
 
 @asynccontextmanager
-async def lifespan():
+async def lifespan(app):
     """サーバー起動時に環境変数 DHO804_ADDRESS が設定されていれば自動接続"""
     addr = os.environ.get("DHO804_ADDRESS", "")
     if addr:
@@ -99,10 +99,10 @@ async def dho804_connect(params: ConnectInput, ctx: Context) -> str:
     Returns:
         str: JSON {"status": "connected", "idn": "...", "address": "..."}
     """
-    await ctx.report_progress(0.2, "接続中...")
+    await ctx.report_progress(0.2, 1.0, "接続中...")
     try:
         idn = await asyncio.to_thread(_osc.connect, params.address, params.timeout_ms)
-        await ctx.report_progress(1.0, "接続完了")
+        await ctx.report_progress(1.0, 1.0, "接続完了")
         return json.dumps({"status": "connected", "idn": idn, "address": params.address})
     except Exception as e:
         return json.dumps({"status": "error", "message": str(e),
@@ -156,10 +156,10 @@ async def dho804_setup_ecu(params: SetupInput, ctx: Context) -> str:
     Returns:
         str: JSON {"status": "ok", "config": {...}, "channel_map": {...}}
     """
-    await ctx.report_progress(0.1, "チャンネル設定中...")
+    await ctx.report_progress(0.1, 1.0, "チャンネル設定中...")
     try:
         cfg = await asyncio.to_thread(_osc.setup_ecu, params.timebase, params.stat_count)
-        await ctx.report_progress(1.0, "設定完了")
+        await ctx.report_progress(1.0, 1.0, "設定完了")
         return json.dumps({
             "status": "ok",
             "config": cfg,
@@ -257,13 +257,13 @@ async def dho804_collect(params: CollectInput, ctx: Context) -> str:
     try:
         if params.reset_first:
             await asyncio.to_thread(_osc.reset_stats)
-            await ctx.report_progress(0.05, "統計リセット完了")
+            await ctx.report_progress(0.05, 1.0, "統計リセット完了")
 
         step = 0.5
         steps = int(params.wait_seconds / step)
         for i in range(steps):
             await asyncio.sleep(step)
-            await ctx.report_progress((i + 1) / steps, f"収集中 {(i+1)*step:.1f}/{params.wait_seconds:.1f}s")
+            await ctx.report_progress((i + 1) / steps, 1.0, f"収集中 {(i+1)*step:.1f}/{params.wait_seconds:.1f}s")
 
         return json.dumps({"status": "ready", "waited_s": params.wait_seconds})
     except Exception as e:
@@ -297,10 +297,10 @@ async def dho804_measure(ctx: Context) -> str:
     Returns:
         str: JSON {"measurements": [{"label":..., "unit":..., "avg":..., ...}, ...]}
     """
-    await ctx.report_progress(0.2, "測定値読み取り中...")
+    await ctx.report_progress(0.2, 1.0, "測定値読み取り中...")
     try:
         rows = await asyncio.to_thread(_osc.read_stats)
-        await ctx.report_progress(1.0, "完了")
+        await ctx.report_progress(1.0, 1.0, "完了")
         return json.dumps({
             "measurements": [r.to_dict() for r in rows]
         })
@@ -346,12 +346,12 @@ async def dho804_evaluate(ctx: Context) -> str:
             "summary": str
         }
     """
-    await ctx.report_progress(0.2, "測定値読み取り中...")
+    await ctx.report_progress(0.2, 1.0, "測定値読み取り中...")
     try:
         rows = await asyncio.to_thread(_osc.read_stats)
-        await ctx.report_progress(0.7, "評価計算中...")
+        await ctx.report_progress(0.7, 1.0, "評価計算中...")
         result = evaluate(rows)
-        await ctx.report_progress(1.0, "評価完了")
+        await ctx.report_progress(1.0, 1.0, "評価完了")
         return json.dumps(result.to_dict())
     except Exception as e:
         return json.dumps({"status": "error", "message": str(e)})
@@ -412,7 +412,7 @@ async def dho804_run_full_measurement(params: FullMeasInput, ctx: Context) -> st
         }
     """
     # 1. セットアップ
-    await ctx.report_progress(0.05, "セットアップ中...")
+    await ctx.report_progress(0.05, 1.0, "セットアップ中...")
     cfg = await asyncio.to_thread(_osc.setup_ecu, params.timebase, params.stat_count)
 
     # 2. 統計リセット
@@ -424,17 +424,17 @@ async def dho804_run_full_measurement(params: FullMeasInput, ctx: Context) -> st
     for i in range(steps):
         await asyncio.sleep(step)
         pct = 0.1 + 0.7 * (i + 1) / steps
-        await ctx.report_progress(pct, f"収集中 {(i+1)*step:.1f}/{params.wait_seconds:.1f}s")
+        await ctx.report_progress(pct, 1.0, f"収集中 {(i+1)*step:.1f}/{params.wait_seconds:.1f}s")
 
     # 4. 測定値取得
-    await ctx.report_progress(0.82, "測定値読み取り中...")
+    await ctx.report_progress(0.82, 1.0, "測定値読み取り中...")
     rows = await asyncio.to_thread(_osc.read_stats)
 
     # 5. 評価
-    await ctx.report_progress(0.92, "評価中...")
+    await ctx.report_progress(0.92, 1.0, "評価中...")
     result = evaluate(rows)
 
-    await ctx.report_progress(1.0, "完了")
+    await ctx.report_progress(1.0, 1.0, "完了")
     return json.dumps({
         "setup":       cfg,
         "measurements": [r.to_dict() for r in rows],

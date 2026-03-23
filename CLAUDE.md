@@ -12,8 +12,8 @@
 {
   "mcpServers": {
     "dho804_ecu": {
-      "command": "python",
-      "args": ["-m", "dho804_ecu_mcp.server"],
+      "command": "uv",
+      "args": ["run", "-m", "dho804_ecu_mcp.server"],
       "env": {
         "DHO804_ADDRESS": "TCPIP::192.168.1.100::INSTR"
       }
@@ -177,11 +177,11 @@ reset_first: true
 
 ```bash
 cd dho804_ecu_mcp
-pip install -e .
+uv sync
 
 # 動作確認
-python -m dho804_ecu_mcp.server --help
+uv run -m dho804_ecu_mcp.server --help
 
 # MCP Inspector でテスト
-npx @modelcontextprotocol/inspector python -m dho804_ecu_mcp.server
+npx @modelcontextprotocol/inspector uv run -m dho804_ecu_mcp.server
 ```

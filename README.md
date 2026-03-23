@@ -103,17 +103,17 @@ dho804_ecu_mcp/
 
 ```bash
 cd dho804_ecu_mcp
-pip install -e .
+uv sync
 ```
 
 ### 動作確認
 
 ```bash
 # 構文チェック
-python -m py_compile src/dho804_ecu_mcp/server.py
+uv run python -m py_compile src/dho804_ecu_mcp/server.py
 
 # MCP Inspector でツール一覧を確認
-npx @modelcontextprotocol/inspector python -m dho804_ecu_mcp.server
+npx @modelcontextprotocol/inspector uv run -m dho804_ecu_mcp.server
 ```
 
 ---
@@ -126,8 +126,8 @@ npx @modelcontextprotocol/inspector python -m dho804_ecu_mcp.server
 {
   "mcpServers": {
     "dho804_ecu": {
-      "command": "python",
-      "args": ["-m", "dho804_ecu_mcp.server"],
+      "command": "uv",
+      "args": ["run", "-m", "dho804_ecu_mcp.server"],
       "env": {
         "DHO804_ADDRESS": "TCPIP::192.168.1.100::INSTR"
       }
